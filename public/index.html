@@ -2,7 +2,7 @@
 <script>
 (() => {
   const base = document.createElement('base');
-  base.href = location.pathname.startsWith('/cake-app-demovers/') ? '/cake-app-demovers/' : '/';
+    base.href = location.pathname.startsWith('/cake-app-demovers/') ? '/cake-app-demovers/public/' : '/';
   document.head.append(base);
   (window.webpackChunk_N_E ||= []).push([['static-base'], {}, runtime => {
     runtime.p = new URL('./assets/', base.href).href;
