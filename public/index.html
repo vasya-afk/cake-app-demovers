@@ -85,7 +85,38 @@ products.set(id, {
     const url = new URL(input instanceof Request ? input.url : input, document.baseURI);
     if (url.origin === location.origin) {
       switch (url.pathname) {
-        case '/api/catalog': return catalog(options?.signal ?? input.signal);
+        case '/api/catalog': return catalog(options?.signal ?? input.signal).then(async res => {
+  const data = await res.clone().json();
+  setTimeout(() => {
+    const allBtn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Все');
+    const bar = allBtn?.parentElement;
+    if (bar && data.categories?.length > 1) {
+      bar.querySelectorAll('button:not(:first-child)').forEach(b => b.remove());
+      data.categories.slice(1).forEach(cat => {
+        const btn = allBtn.cloneNode(true);
+        btn.textContent = cat.label;
+        btn.className = allBtn.className.replace(/bg-\[#22d3ee\]|text-\[#041016\]|bg-cyan-\d+|text-slate-950/g, 'bg-white/5 text-white/70');
+        btn.onclick = () => {
+          const heading = [...document.querySelectorAll('h2, h3, div, span')].find(el => el.textContent.trim().toUpperCase() === 'ВСЕ' || data.categories.some(c => c.label.toUpperCase() === el.textContent.trim().toUpperCase()));
+          if (heading) heading.textContent = cat.label.toUpperCase();
+          document.querySelectorAll('article, [class*="card"]').forEach(card => {
+            const title = card.querySelector('h3, h4')?.textContent.trim();
+            const prod = data.products.find(p => p.name === title);
+            if (prod) card.style.display = prod.category === cat.id ? '' : 'none';
+          });
+        };
+        bar.appendChild(btn);
+      });
+      allBtn.onclick = () => {
+        const heading = [...document.querySelectorAll('h2, h3, div, span')].find(el => data.categories.some(c => c.label.toUpperCase() === el.textContent.trim().toUpperCase()));
+        if (heading) heading.textContent = 'ВСЕ';
+        document.querySelectorAll('article, [class*="card"]').forEach(card => card.style.display = '');
+      };
+    }
+  }, 300);
+  return res;
+});
+
         case '/api/create-invoice': return Response.json({ok: true, demo: true});
         case '/api/orders':
           if ((options?.method || input.method || 'GET').toUpperCase() === 'GET') return Response.json({demo: true});
