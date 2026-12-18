@@ -1,11 +1,6 @@
 (()=>{
 let a = [
     { id: "all", label: "Все" },
-    { id: "bento", label: "Бенто в наличии" },
-    { id: "pastries", label: "Пирожные и Макаронс" },
-    { id: "bakery", label: "Печенье и Выпечка" },
-    { id: "cheesecakes", label: "Чизкейки" },
-    { id: "drinks", label: "Напитки и Кофе" },
   ],
   i = [
     {
