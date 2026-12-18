@@ -48,12 +48,38 @@
             r.call(l, t);
         } catch (e) {}
       }
-      async function submitOrder(order) {
+      function invoiceApp() {
+        const app = b();
+        return (app?.initData || app?.initDataUnsafe?.user) && typeof app.openInvoice === 'function' ? app : null;
+      }
+      async function submitOrder(order, dialog) {
         try {
-          const response = await fetch('/api/orders', {
-            method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({...order, currencySymbol: shop.currencySymbol})
+          const post = async (path, demo) => {
+            const response = await fetch(path, {
+              method: 'POST', headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({...order, demo, currencySymbol: shop.currencySymbol})
+            });
+            return response.json();
+          };
+          const app = invoiceApp();
+          if (app) {
+            const invoice = await post('/api/create-invoice', false);
+            if (!invoice.ok) return invoice;
+            if (!invoice.demo) {
+              if (!invoice.invoiceUrl) return {ok:false, errorMessage:'Не удалось получить счёт.'};
+              const status = await new Promise(resolve => app.openInvoice(invoice.invoiceUrl, resolve));
+              if (status === 'paid' || status === 'pending') return {...invoice, pending: status === 'pending'};
+              return {ok:false, errorMessage:`Заказ № ${invoice.orderId}: оплата ${status === 'cancelled' ? 'отменена' : 'не прошла'}. Корзина сохранена.`};
+            }
+          }
+          const sample = await post('/api/orders', true);
+          if (!sample.ok) return sample;
+          dialog.returnValue = '';
+          await new Promise(resolve => {
+            dialog.onclose = resolve;
+            dialog.showModal();
           });
-          return await response.json();
+          return dialog.returnValue === 'simulate' ? sample : null;
         } catch {
           return {ok:false, errorMessage:'Не удалось отправить заказ. Проверьте соединение и попробуйте ещё раз.'};
         }
@@ -2688,6 +2714,7 @@
           [X, $] = (0, l.useState)(""),
           [selectedDate, setSelectedDate] = (0, l.useState)(""),
           [demo, setDemo] = (0, l.useState)(false),
+          paymentDialog = (0, l.useRef)(null),
           [ea, ei] = (0, l.useState)(""),
           [en, ec] = (0, l.useState)(),
           [eo, ed] = (0, l.useState)(),
@@ -2703,7 +2730,7 @@
           const controller = new AbortController();
           fetch('/api/orders', {signal: controller.signal})
             .then(response => response.json())
-            .then(status => setDemo(status.demo === true))
+            .then(status => setDemo(!invoiceApp() || status.demo === true))
             .catch(() => {});
           return () => controller.abort();
         }, []);
@@ -2760,6 +2787,7 @@
             (ec(void 0), ed(void 0), eC.current && (eC.current.value = ""));
           },
           eL = async (e) => {
+            if (em) return e.preventDefault();
             if ((e.preventDefault(), eg(null), 0 === eF)) {
               (eg("Добавьте хотя бы одну позицию в корзину."), z());
               return;
@@ -2807,7 +2835,8 @@
                 comment: ea,
                 referenceImageName: en,
                 referenceImageDataUrl: eo,
-              });
+              }, paymentDialog.current);
+              if (!e) return;
               if (!e.ok || !e.orderId) {
                 var a;
                 (eg(
@@ -2821,6 +2850,7 @@
               (ey({
                 orderId: e.orderId,
                 demo: e.demo,
+                pending: e.pending,
                 manager: e.manager,
                 photoFailed: e.photoFailed,
                 totalPrice: ev,
@@ -2832,7 +2862,7 @@
                 catalogItems: t.catalogItems,
               }),
                 P(),
-                !e.demo && b(),
+                !e.demo && !e.pending && b(),
                 ei(""),
                 eB());
             } finally {
@@ -2854,19 +2884,19 @@
                   (0, r.jsx)("div", {
                     className:
                       "mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[#45A29E]",
-                    children: ej.demo ? "Демонстрационный режим" : "Заказ принят",
+                    children: ej.demo ? "Демо-оплата прошла успешно" : ej.pending ? "Платёж обрабатывается" : "Заказ оплачен онлайн",
                   }),
                   (0, r.jsxs)("div", {
                     className:
                       "noir-heading mt-1 text-[26px] font-extrabold text-white",
-                    children: ej.demo ? "Заказ не отправлен" : ["#", ej.orderId],
+                    children: ["№ ", ej.orderId],
                   }),
                   (0, r.jsxs)("p", {
                     className:
                       "mt-2 text-[13px] leading-relaxed text-[#C5C6C7]",
                     children: [
-                      ej.demo ? "Это пример оформления. Товары остались в корзине. " :
-                        `${ej.manager ? `Менеджер ${ej.manager}` : "Менеджер"} свяжется с вами для подтверждения заказа. `,
+                      ej.demo ? "Заказ не отправлен, деньги не списаны. Товары остались в корзине. " :
+                        ej.pending ? "Дождитесь подтверждения в Telegram. Не оплачивайте заказ повторно. " : "Менеджер свяжется с вами для уточнения деталей. ",
                       "Ваш контакт: ",
                       (0, r.jsx)("span", {
                         className: "font-bold text-white",
@@ -2879,6 +2909,10 @@
                       }),
                       ".",
                     ],
+                  }),
+                  ej.manager && (0,r.jsx)("a", {
+                    href: `https://t.me/${ej.manager.slice(1)}`, target: "_blank", rel: "noopener noreferrer",
+                    className: "mt-3 block text-[13px] font-bold text-[#66FCF1]", children: `Написать менеджеру ${ej.manager}`,
                   }),
                   ej.photoFailed && (0,r.jsx)("p",{className:"mt-3 text-[13px]", children:"Фото не отправилось. Передайте его менеджеру при подтверждении заказа."}),
                   (0, r.jsxs)("div", {
@@ -3932,6 +3966,18 @@
                               }),
                             ],
                           }),
+                          (0,r.jsxs)("dialog", {
+                            ref: paymentDialog, "aria-labelledby": "demo-title",
+                            className: "animate-modal-pop rounded-[24px] border border-[rgba(102,252,241,0.22)] bg-[#1F2833] p-5 text-center text-white shadow-cyber-card",
+                            style: {margin:"auto", width:"min(400px, 92vw)", backgroundColor:"rgba(24,34,45,.96)", backdropFilter:"blur(18px)", boxShadow:"0 0 0 100vmax #030609b8, 0 12px 48px #0009"},
+                            children: [
+                              (0,r.jsx)("h2", {id:"demo-title", className:"noir-heading text-[21px] font-extrabold", children:"Демо-оплата картой / СБП"}),
+                              (0,r.jsx)("div", {className:"mt-3 text-[26px] font-extrabold text-[#66FCF1]", children:c(ev)}),
+                              (0,r.jsx)("p", {className:"mt-3 text-[13px] leading-relaxed text-[#C5C6C7]", children:"Деньги не спишутся, заказ не отправится. Для реальной оплаты владелец кондитерской подключает эквайринг ЮKassa, Т-Банка или bePaid к своему счёту."}),
+                              (0,r.jsx)("button", {type:"button", className:"btn-shimmer mt-5 w-full rounded-2xl bg-[#66FCF1] px-4 py-3 text-[14px] font-extrabold text-[#0B0C10] shadow-cyber-cta", onClick:()=>paymentDialog.current.close('simulate'), children:"Симулировать успешную оплату"}),
+                              (0,r.jsx)("button", {type:"button", className:"mt-3 w-full py-2 text-[13px] text-[#C5C6C7]", onClick:()=>paymentDialog.current.close(), children:"Вернуться к заказу"}),
+                            ],
+                          }),
                           demo && (0, r.jsx)("p", {
                             role: "status",
                             className: "mb-3 text-[12px] text-[#66FCF1]",
@@ -3958,7 +4004,7 @@
                                     (0, r.jsxs)("span", {
                                       className: "tabular-nums",
                                       children: [
-                                        demo ? "Проверить заказ · " : "Отправить заказ · ",
+                                        demo ? "Демо-оплата · " : "Оплатить · ",
                                         c(ev),
                                       ],
                                     }),

@@ -28,7 +28,7 @@ function orderMessage(order, orderId, products) {
   if (name.length < limits.nameMinLength || contact.length < 3 ||
       !['delivery', 'pickup'].includes(deliveryMethod) || (deliveryMethod === 'delivery' && address.length < 4)) return;
 
-  const lines = [`Новый заказ № ${orderId} · ${bakery.brand.name}`];
+  const lines = [`Заказ № ${orderId} · ${bakery.brand.name}`, '⏳ ОЖИДАЕТ СОГЛАСОВАНИЯ', '', 'Состав заказа:'];
   let total = 0;
   for (const { selection, quantity } of customCakes) {
     if (!Number.isInteger(quantity) || quantity < 1 || !Array.isArray(selection.decorIds)) return;
@@ -56,26 +56,38 @@ function orderMessage(order, orderId, products) {
     deliveryMethod === 'delivery' ? `Доставка: ${address}` : `Самовывоз в г. ${bakery.legal.city}`,
     `Дата получения: ${formatDate(deliveryDate)}`);
   if (comment) lines.push(`Комментарий: ${comment}`);
-  if (order.referenceImageDataUrl) lines.push('К заказу приложено фото.');
-  return lines.join('\n');
+  if (order.referenceImageUrl) {
+    const link = new URL(order.referenceImageUrl);
+    if (link.protocol !== 'https:' || link.username || link.password) return;
+    lines.push(`Фото: ${link.href}`);
+  }
+  const amount = Math.round(total * 100);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return;
+  return { message: lines.join('\n'), amount };
 }
 
 class CatalogChanged extends Error {}
 
-async function notify(token, method, data) {
+export async function notify(token, method, data) {
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST', body: data, signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok || !(await response.json()).ok) throw new Error('Notification failed');
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error('Notification failed');
+  return result.result;
 }
 
-export default async function orders(request) {
+export default function orders(request) {
+  return checkout(request);
+}
+
+export async function checkout(request, invoice = false) {
   const fail = (errorMessage, status = 400) => Response.json({ ok: false, errorMessage }, { status });
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chat = process.env.ADMIN_CHAT_ID?.trim();
   const demo = !token || !chat;
   if (request.method === 'GET') {
-    return Response.json({ demo }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ demo: demo || !process.env.PAYMENT_PROVIDER_TOKEN?.trim() }, { headers: { 'Cache-Control': 'no-store' } });
   }
   if (request.method !== 'POST' || !request.headers.get('content-type')?.startsWith('application/json')) {
     return fail('Неверный формат запроса.');
@@ -83,7 +95,8 @@ export default async function orders(request) {
   const manager = process.env.MANAGER_USERNAME?.trim().replace(/^@/, '') || '';
 
   const orderId = `ТК-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-  let message, photo;
+  const details = { orderId, manager: /^[a-zA-Z0-9_]{5,32}$/.test(manager) ? `@${manager}` : '' };
+  let receipt, photo, simulation;
   try {
     const order = await request.json();
     const products = order.cart?.catalogItems?.length ? await loadProducts() : [];
@@ -91,7 +104,8 @@ export default async function orders(request) {
         (order.currencySymbol && order.currencySymbol !== currencySymbol())) {
       throw new CatalogChanged();
     }
-    message = orderMessage(order, orderId, products);
+    simulation = !invoice && order.demo === true;
+    receipt = orderMessage(order, orderId, products);
     if (order.referenceImageDataUrl) {
       const image = order.referenceImageDataUrl;
       if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(image) || image.length > 2000100) return fail('Выберите другое фото.');
@@ -104,19 +118,26 @@ export default async function orders(request) {
     if (error instanceof CatalogChanged) return fail('Витрина изменилась. Обновите страницу и проверьте корзину.', 409);
     return fail('Проверьте состав заказа и данные для связи.');
   }
-  if (!message) return fail('Проверьте корзину, дату получения и контактные данные.');
-  if (message.length > 4096) return fail('Заказ слишком большой. Разделите его на несколько заказов.');
-  if (demo) return Response.json({ ok: true, demo, orderId: 'ДЕМО' });
+  if (!receipt) return fail('Проверьте корзину, дату получения и контактные данные.');
+  if (receipt.message.length > 4000) return fail('Заказ слишком большой. Разделите его на несколько заказов.');
+  if (demo || simulation) return Response.json({ ok: true, ...details, demo: true });
+  let photoFailed = false;
+  const data = new URLSearchParams({ chat_id: chat, disable_web_page_preview: 'true' });
+  if (photo) {
+    try {
+      const uploaded = await notify(token, 'sendPhoto', photo);
+      data.set('reply_parameters', JSON.stringify({ message_id: uploaded.message_id }));
+      if (/^-100\d+$/.test(chat)) receipt.message += `\nФото: https://t.me/c/${chat.slice(4)}/${uploaded.message_id}`;
+    } catch { photoFailed = true; }
+  }
   try {
-    await notify(token, 'sendMessage', new URLSearchParams({ chat_id: chat, text: message }));
+    data.set('text', receipt.message);
+    const sent = await notify(token, 'sendMessage', data);
+    if (invoice) return { ...details, photoFailed, amount: receipt.amount, messageId: sent.message_id };
   } catch {
     return fail('Не удалось отправить заказ. Попробуйте ещё раз позже.', 502);
   }
-  let photoFailed = false;
-  if (photo) {
-    try { await notify(token, 'sendPhoto', photo); } catch { photoFailed = true; }
-  }
-  return Response.json({ ok: true, orderId, photoFailed, manager: /^[a-zA-Z0-9_]{5,32}$/.test(manager) ? `@${manager}` : '' });
+  return Response.json({ ok: true, ...details, photoFailed });
 }
 
 export const config = {
