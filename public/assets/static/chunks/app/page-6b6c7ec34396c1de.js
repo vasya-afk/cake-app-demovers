@@ -79,7 +79,7 @@
             dialog.onclose = resolve;
             dialog.showModal();
           });
-          return dialog.returnValue === 'simulate' ? sample : null;
+          return dialog.returnValue === 'simulate' ? {...sample, demo: true} : null;
         } catch {
           return {ok:false, errorMessage:'Не удалось отправить заказ. Проверьте соединение и попробуйте ещё раз.'};
         }
