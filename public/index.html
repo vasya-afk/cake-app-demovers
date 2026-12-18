@@ -74,6 +74,7 @@ products.set(id, {
         });
       }
       if (invalid && !products.size) throw new Error('Invalid products');
+      shop.categories = [...categories.values()];
       return Response.json({products: [...products.values()], categories: [...categories.values()], currencySymbol});
     } catch {
       return Response.json({products: shop.products, categories: shop.categories, currencySymbol});
