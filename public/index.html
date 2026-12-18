@@ -62,9 +62,11 @@
         }
         const description = shop.clean(row.description, 2000);
         const known = shop.categories.find(item => item.id === category || item.label === category);
-        categories.set(category, {id: category, label: known?.label || category});
-        products.set(id, {
-          id, name, category, price, weightOrVolume: shop.clean(row.weight, 40),
+const catId = known ? known.id : category;
+categories.set(catId, {id: catId, label: known ? known.label : category});
+products.set(id, {
+  id, name, category: catId, price, weightOrVolume: shop.clean(row.weight, 40),
+
           shortDescription: description, fullDescription: description, badge: shop.clean(row.badge, 40),
           imageUrl: /^https:\/\//i.test(row.image_url) ? row.image_url : '',
           artwork: shop.products.find(item => item.category === known?.id)?.artwork || 'bento-berry',
