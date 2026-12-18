@@ -44,7 +44,7 @@ function parseProducts(csv) {
 }
 
 export async function loadProducts() {
-  const url = (process.env.GOOGLE_SHEET_CSV_URL || 'https://google.com').trim();
+  const url = (process.env.GOOGLE_SHEET_CSV_URL || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQqI87do9Rtr9kv4qWFmoWD_atekmajfQ2EwC35tcwspWLrf2yoJPiliiIr4Axb0wKHLU6DQZUvBexw/pub?gid=0&single=true&output=csv').trim();
   if (!url) return shop.products;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
