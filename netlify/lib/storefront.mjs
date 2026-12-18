@@ -44,7 +44,7 @@ function parseProducts(csv) {
 }
 
 export async function loadProducts() {
-  const url = process.env.GOOGLE_SHEET_CSV_URL?.trim();
+  const url = (process.env.GOOGLE_SHEET_CSV_URL || 'https://google.com').trim();
   if (!url) return shop.products;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
