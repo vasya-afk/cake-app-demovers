@@ -1,0 +1,2205 @@
+/* =====================================================================
+   Sipwave Soft UI — public/sipwave.css
+   Светлый редизайн поверх экспортированного Next.js-приложения.
+   Подключается ПОСЛЕ ./assets/static/css/59e5521bfbde1959.css.
+   Chunks не меняются: тёмная тема переопределяется атрибутными селекторами.
+
+   Содержание
+    1. Токены
+    2. База, Safe Area, тактильные мелочи
+    3. Переопределение тёмных токенов Tailwind
+    4. Типографика и шапка
+    5. Поля форм
+    6. Липкая обёртка категорий и чипы
+    7. Живой поиск
+    8. Витрина: заголовок, сетка, карточки
+    9. Диалоги, оверлеи, шторки, карточка товара
+   10. Плавающая нижняя навигация
+   11. Конструктор: превью, опции, нижняя панель
+   12. Корзина
+   13. Оформление заказа
+   14. Swipe-to-Confirm
+   15. Статус заказа и таймлайн (вариант А)
+   16. Кнопки .sw-button
+   17. Анимации
+   18. Доступность и утилиты
+   19. Состояние клавиатуры и Telegram
+   20. Адаптивность ≤359
+   21. Адаптивность ≥414 и ≥768
+   22. Reduced motion
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. Токены
+   --------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --sw-bg: #f7f7f5;
+  --sw-surface: #ffffff;
+  --sw-surface-2: #f1f1ed;
+  --sw-surface-3: #e8e8e2;
+
+  --sw-ink: #111111;
+  --sw-ink-soft: #2a2a28;
+  --sw-muted: #6b6b65;
+  --sw-faint: #9c9c94;
+
+  --sw-line: rgba(17, 17, 17, 0.08);
+  --sw-line-strong: rgba(17, 17, 17, 0.18);
+
+  --sw-lime: #cef58a;
+  --sw-lime-deep: #b9e66a;
+  --sw-lime-soft: rgba(206, 245, 138, 0.5);
+  --sw-accent-ink: #42691a;
+
+  --sw-rose: #fbd9df;
+  --sw-pistachio: #e1f3c9;
+  --sw-vanilla: #fbf0cc;
+  --sw-lavender: #e6defa;
+
+  --sw-danger: #c0314a;
+  --sw-danger-soft: #fde8ec;
+  --sw-warn: #8f6208;
+  --sw-warn-soft: #fdf1d3;
+
+  --sw-r-xs: 10px;
+  --sw-r-sm: 14px;
+  --sw-r-md: 18px;
+  --sw-r-lg: 24px;
+  --sw-r-xl: 30px;
+  --sw-r-pill: 999px;
+
+  --sw-shadow-xs: 0 1px 2px rgba(17, 17, 17, 0.06);
+  --sw-shadow-card: 0 1px 2px rgba(17, 17, 17, 0.04), 0 8px 24px rgba(17, 17, 17, 0.06);
+  --sw-shadow-lift: 0 2px 4px rgba(17, 17, 17, 0.05), 0 18px 44px rgba(17, 17, 17, 0.12);
+  --sw-shadow-nav: 0 2px 6px rgba(17, 17, 17, 0.06), 0 14px 34px rgba(17, 17, 17, 0.16);
+  --sw-shadow-pop: 0 4px 10px rgba(17, 17, 17, 0.08), 0 28px 70px rgba(17, 17, 17, 0.24);
+  --sw-shadow-lime: 0 6px 18px rgba(150, 205, 60, 0.38);
+
+  --sw-spring: cubic-bezier(0.22, 1.22, 0.36, 1);
+  --sw-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sw-dur-fast: 0.18s;
+  --sw-dur: 0.32s;
+  --sw-dur-slow: 0.55s;
+
+  /* Переопределяются из shop.viewport (Telegram safeAreaInset / viewportHeight) */
+  --sw-safe-top: env(safe-area-inset-top, 0px);
+  --sw-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --sw-safe-left: env(safe-area-inset-left, 0px);
+  --sw-safe-right: env(safe-area-inset-right, 0px);
+  --sw-viewport: 100vh;
+
+  --sw-preview-h: clamp(140px, calc(var(--sw-viewport) * 0.26), 230px);
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --sw-viewport: 100dvh;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   2. База, Safe Area
+   --------------------------------------------------------------------- */
+html {
+  background: var(--sw-bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+@supports (overflow: clip) {
+  html {
+    overflow-x: clip;
+  }
+}
+
+body {
+  background-color: var(--sw-bg) !important;
+  color: var(--sw-ink);
+  padding-top: var(--sw-safe-top);
+  padding-left: var(--sw-safe-left);
+  padding-right: var(--sw-safe-right);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+[role="button"],
+[role="tab"],
+a,
+label,
+summary {
+  touch-action: manipulation;
+}
+
+::selection {
+  background: var(--sw-lime);
+  color: var(--sw-ink);
+}
+
+[class~="min-h-screen"] {
+  min-height: var(--sw-viewport) !important;
+}
+
+/* Нижний отступ: плавающая навигация + Safe Area */
+[class~="pb-[94px]"] {
+  padding-bottom: calc(96px + var(--sw-safe-bottom)) !important;
+}
+
+html[data-sw-screen="builder"] [class~="pb-[94px]"] {
+  padding-bottom: calc(210px + var(--sw-safe-bottom)) !important;
+}
+
+/* Заглушка «Загружаем витрину…» из shop.js */
+[aria-label="Каталог готовых позиций"]::before {
+  display: block;
+  padding: 36px 0;
+  text-align: center;
+  color: var(--sw-muted);
+  font-size: 13px;
+  font-weight: 600;
+  animation: sw-breathe 1.2s ease-in-out infinite alternate;
+}
+
+
+/* ---------------------------------------------------------------------
+   3. Переопределение тёмных токенов Tailwind
+   Селекторы по токену класса (~=) не задевают варианты вроде
+   selection:bg-[#66FCF1]/25 и hover:bg-… (это отдельные токены).
+   --------------------------------------------------------------------- */
+
+/* Поверхности */
+[class~="bg-[#0B0C10]"] {
+  background-color: var(--sw-bg) !important;
+}
+
+[class*=" bg-[#0B0C10]/"],
+[class^="bg-[#0B0C10]/"] {
+  background-color: rgba(247, 247, 245, 0.9) !important;
+}
+
+[class~="bg-[#1F2833]"] {
+  background-color: var(--sw-surface) !important;
+}
+
+[class*=" bg-[#1F2833]/"],
+[class^="bg-[#1F2833]/"] {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+}
+
+[class~="bg-[#161D26]"] {
+  background-color: var(--sw-surface-2) !important;
+}
+
+[class*=" bg-[#161D26]/"],
+[class^="bg-[#161D26]/"] {
+  background-color: rgba(241, 241, 237, 0.88) !important;
+}
+
+[class*=" bg-white/"],
+[class^="bg-white/"] {
+  background-color: rgba(17, 17, 17, 0.04) !important;
+}
+
+[class*=" bg-black/"],
+[class^="bg-black/"] {
+  background-color: rgba(17, 17, 17, 0.38) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+[class*="bg-gradient-to-"][class*="from-[#"] {
+  background-image: linear-gradient(180deg, #ffffff, var(--sw-surface-2)) !important;
+}
+
+/* Акцентные заливки: бирюза → лайм */
+[class~="bg-[#66FCF1]"] {
+  background-color: var(--sw-lime) !important;
+}
+
+[class~="hover:bg-[#7DFFF6]"]:hover {
+  background-color: var(--sw-lime-deep) !important;
+}
+
+/* Текст */
+.text-white,
+[class~="text-[#FFFFFF]"],
+[class*=" text-white/"],
+[class^="text-white/"] {
+  color: var(--sw-ink) !important;
+}
+
+[class~="text-[#C5C6C7]"],
+[class*=" text-white/"],
+[class^="text-white/"] {
+  color: var(--sw-muted) !important;
+}
+
+[class~="text-[#45A29E]"] {
+  color: var(--sw-muted) !important;
+}
+
+[class~="text-[#66FCF1]"] {
+  color: var(--sw-accent-ink) !important;
+}
+
+[class~="text-[#0B0C10]"] {
+  color: var(--sw-ink) !important;
+}
+
+[class~="hover:text-white"]:hover {
+  color: var(--sw-ink) !important;
+}
+
+/* Красные акценты и ошибки */
+[class*="text-rose-"],
+[class*="text-red-"],
+[class~="text-[#F87171]"],
+[class~="text-[#FCA5A5]"],
+[class~="text-[#FB7185]"],
+[role="alert"] {
+  color: var(--sw-danger) !important;
+}
+
+[class*="bg-rose-"],
+[class*="bg-red-"] {
+  background-color: var(--sw-danger-soft) !important;
+}
+
+[class*="border-rose-"],
+[class*="border-red-"] {
+  border-color: rgba(192, 49, 74, 0.28) !important;
+}
+
+[class~="bg-[#E11D48]"] {
+  background-color: var(--sw-danger) !important;
+  color: #ffffff !important;
+}
+
+/* Границы */
+[class*="border-[rgba(102,252,241"] {
+  border-color: var(--sw-line) !important;
+}
+
+[class*="divide-[rgba(102,252,241"] > * + * {
+  border-color: var(--sw-line) !important;
+}
+
+[class~="border-[#45A29E]"] {
+  border-color: var(--sw-line-strong) !important;
+}
+
+[class~="hover:border-[#45A29E]"]:hover {
+  border-color: var(--sw-line-strong) !important;
+}
+
+[class~="border-[#66FCF1]"],
+[class~="border-[#66FCF1]"]:hover {
+  border-color: var(--sw-ink) !important;
+}
+
+[class*="border-white/"] {
+  border-color: var(--sw-line) !important;
+}
+
+/* Кастомные тени проекта */
+.shadow-cyber-card {
+  box-shadow: var(--sw-shadow-card) !important;
+}
+
+.shadow-cyber-cta {
+  box-shadow: var(--sw-shadow-lime) !important;
+}
+
+.shadow-cyber-selected {
+  box-shadow: 0 0 0 3px var(--sw-lime-soft), var(--sw-shadow-card) !important;
+}
+
+.shadow-floating-nav {
+  box-shadow: var(--sw-shadow-nav) !important;
+}
+
+.shadow-sm {
+  box-shadow: var(--sw-shadow-xs) !important;
+}
+
+/* Радиусы: более мягкие */
+[class~="rounded-[16px]"] {
+  border-radius: 22px !important;
+}
+
+[class~="rounded-[20px]"] {
+  border-radius: 26px !important;
+}
+
+[class~="rounded-[22px]"] {
+  border-radius: 28px !important;
+}
+
+[class~="rounded-[24px]"] {
+  border-radius: 30px !important;
+}
+
+/* Стеклянные панели и пилюли проекта */
+.cyber-glass-nav {
+  background: rgba(255, 255, 255, 0.86) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid rgba(17, 17, 17, 0.06) !important;
+}
+
+.cyber-pill {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1px solid var(--sw-line) !important;
+  color: var(--sw-muted) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+
+/* ---------------------------------------------------------------------
+   4. Типографика и шапка
+   --------------------------------------------------------------------- */
+.noir-heading {
+  color: var(--sw-ink) !important;
+  letter-spacing: -0.015em !important;
+  text-shadow: none !important;
+}
+
+.noir-heading.uppercase,
+.noir-heading[class*="uppercase"] {
+  text-transform: none !important;
+}
+
+header h1.noir-heading {
+  font-size: 28px;
+  line-height: 1.08;
+  font-weight: 800;
+  margin-top: 12px;
+}
+
+header > div:first-child {
+  background: var(--sw-lime-soft) !important;
+  border-color: transparent !important;
+  color: var(--sw-ink) !important;
+}
+
+header > button {
+  background: var(--sw-surface) !important;
+  border-radius: 28px !important;
+  box-shadow: var(--sw-shadow-card) !important;
+}
+
+header > button:active {
+  box-shadow: var(--sw-shadow-xs) !important;
+}
+
+
+/* ---------------------------------------------------------------------
+   5. Поля форм
+   --------------------------------------------------------------------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+textarea,
+select {
+  background-color: var(--sw-surface-2) !important;
+  color: var(--sw-ink) !important;
+  border-color: var(--sw-line) !important;
+  border-radius: var(--sw-r-md);
+  font-size: 16px;
+  transition: box-shadow var(--sw-dur) var(--sw-ease), border-color var(--sw-dur) var(--sw-ease),
+    background-color var(--sw-dur) var(--sw-ease);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):focus,
+textarea:focus,
+select:focus {
+  outline: none !important;
+  background-color: var(--sw-surface) !important;
+  border-color: var(--sw-line-strong) !important;
+  box-shadow: 0 0 0 4px var(--sw-lime-soft) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--sw-faint) !important;
+  opacity: 1;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--sw-ink);
+}
+
+input:disabled,
+textarea:disabled,
+select:disabled,
+button:disabled {
+  opacity: 0.55;
+}
+
+form p[role="status"] {
+  background: var(--sw-lavender) !important;
+  color: var(--sw-ink) !important;
+  border-radius: var(--sw-r-md);
+  padding: 10px 14px;
+}
+
+
+/* ---------------------------------------------------------------------
+   6. Липкая обёртка категорий и чипы
+   Обёртка: div.sticky.top-0.z-20 с bg-[#0B0C10]/92 без горизонтальных
+   отступов. Внутренний tablist имеет px-4, поэтому поиск получает
+   собственные поля (см. раздел 7).
+   --------------------------------------------------------------------- */
+div.sticky[class~="top-0"],
+.sw-category-wrapper {
+  top: var(--sw-safe-top) !important;
+  background-color: rgba(247, 247, 245, 0.88) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border-bottom: 1px solid var(--sw-line) !important;
+}
+
+[aria-label="Категории витрины"] {
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-block: 2px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+}
+
+[aria-label="Категории витрины"] > [role="tab"] {
+  min-height: 38px;
+  padding-inline: 16px !important;
+  border-radius: var(--sw-r-pill) !important;
+  background-color: var(--sw-surface) !important;
+  color: var(--sw-ink-soft) !important;
+  border: 1px solid var(--sw-line) !important;
+  box-shadow: var(--sw-shadow-xs) !important;
+  font-weight: 700;
+  scroll-snap-align: start;
+  transition: transform var(--sw-dur) var(--sw-spring), background-color var(--sw-dur-fast) var(--sw-ease),
+    color var(--sw-dur-fast) var(--sw-ease);
+}
+
+[aria-label="Категории витрины"] > [role="tab"][aria-selected="true"] {
+  background-color: var(--sw-ink) !important;
+  color: #ffffff !important;
+  border-color: var(--sw-ink) !important;
+  box-shadow: 0 6px 16px rgba(17, 17, 17, 0.22) !important;
+}
+
+[aria-label="Категории витрины"] > [role="tab"]:active {
+  transform: scale(0.95);
+}
+
+
+/* ---------------------------------------------------------------------
+   7. Живой поиск
+   Разметка (shop.search.create):
+     .sw-search
+       .sw-search__field
+         .sw-search__icon
+         input.sw-search__input
+         button.sw-search__clear
+       p.sw-search-result-count[hidden]   (aria-live)
+   Вставляется перед [aria-label="Категории витрины"] внутри липкой
+   обёртки. Обёртка без горизонтальных отступов, поэтому поля тут.
+   --------------------------------------------------------------------- */
+.sw-search {
+  margin: 0 16px 10px;
+  animation: sw-search-in var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+.sw-search__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 8px 0 16px;
+  background: var(--sw-surface);
+  border: 1px solid var(--sw-line);
+  border-radius: var(--sw-r-pill);
+  box-shadow: var(--sw-shadow-xs);
+  transition: box-shadow var(--sw-dur) var(--sw-ease), border-color var(--sw-dur) var(--sw-ease),
+    transform var(--sw-dur) var(--sw-spring);
+}
+
+.sw-search__field:focus-within {
+  border-color: var(--sw-line-strong);
+  box-shadow: 0 0 0 4px var(--sw-lime-soft), var(--sw-shadow-xs);
+  transform: translateY(-1px);
+}
+
+.sw-search__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  color: var(--sw-muted);
+}
+
+.sw-search__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sw-search .sw-search__input,
+.sw-search input.sw-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--sw-ink) !important;
+  font-size: 16px;
+  font-weight: 600;
+  outline: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sw-search .sw-search__input:focus {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sw-search__input::-webkit-search-decoration,
+.sw-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sw-search__clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sw-surface-2);
+  color: var(--sw-ink);
+  cursor: pointer;
+  transition: transform var(--sw-dur) var(--sw-spring), background-color var(--sw-dur-fast) var(--sw-ease);
+}
+
+.sw-search__clear svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sw-search__clear:active {
+  transform: scale(0.88);
+}
+
+.sw-search__clear[hidden] {
+  display: none !important;
+}
+
+/* Счётчик результата поиска. Виден только при активном запросе;
+   штатный «N поз.» React в это время скрыт, чтобы не дублировать. */
+.sw-search-result-count {
+  margin: 8px 6px 0;
+  color: var(--sw-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  animation: sw-fade var(--sw-dur) var(--sw-ease);
+}
+
+.sw-search-result-count strong {
+  color: var(--sw-ink);
+  font-weight: 800;
+}
+
+html[data-sw-search-active="true"] [aria-label="Каталог готовых позиций"] > div:first-child > span {
+  display: none !important;
+}
+
+/* Карточки, скрытые поиском. Одна найденная карточка остаётся
+   в левой колонке 2-колоночной сетки. */
+[data-sw-search-hidden] {
+  display: none !important;
+}
+
+
+/* ---------------------------------------------------------------------
+   8. Витрина: заголовок, сетка, карточки
+   --------------------------------------------------------------------- */
+[aria-label="Каталог готовых позиций"] > div:first-child {
+  align-items: center;
+}
+
+[aria-label="Каталог готовых позиций"] h2 {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+[aria-label="Каталог готовых позиций"] > div:first-child > span {
+  padding: 4px 12px;
+  border-radius: var(--sw-r-pill);
+  background: var(--sw-surface-2);
+  color: var(--sw-muted) !important;
+  font-size: 12px;
+}
+
+[aria-label="Каталог готовых позиций"] .grid {
+  gap: 12px;
+  align-items: stretch;
+}
+
+[aria-label="Каталог готовых позиций"] article[role="button"] {
+  background-color: var(--sw-surface) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--sw-shadow-card) !important;
+  transition: transform var(--sw-dur) var(--sw-spring), box-shadow var(--sw-dur) var(--sw-ease),
+    border-color var(--sw-dur-fast) var(--sw-ease);
+  animation: sw-card-in var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+[aria-label="Каталог готовых позиций"] article[role="button"]:active {
+  box-shadow: var(--sw-shadow-xs) !important;
+}
+
+[aria-label="Каталог готовых позиций"] article[role="button"][class~="border-[#66FCF1]"] {
+  box-shadow: 0 0 0 3px var(--sw-lime-soft), var(--sw-shadow-card) !important;
+}
+
+/* Лёгкое ступенчатое появление первых карточек */
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(2) { animation-delay: 40ms; }
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(3) { animation-delay: 80ms; }
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(4) { animation-delay: 120ms; }
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(5) { animation-delay: 160ms; }
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(6) { animation-delay: 200ms; }
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(n + 7) { animation-delay: 240ms; }
+
+/* Область картинки: пастельная плашка вместо тёмного градиента */
+[aria-label="Каталог готовых позиций"] article > div:first-child {
+  height: 134px;
+  background-image: none !important;
+  background-color: var(--sw-rose) !important;
+}
+
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(4n + 1) > div:first-child {
+  background-color: var(--sw-rose) !important;
+}
+
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(4n + 2) > div:first-child {
+  background-color: var(--sw-pistachio) !important;
+}
+
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(4n + 3) > div:first-child {
+  background-color: var(--sw-vanilla) !important;
+}
+
+[aria-label="Каталог готовых позиций"] .grid > article:nth-child(4n) > div:first-child {
+  background-color: var(--sw-lavender) !important;
+}
+
+/* Декоративный бирюзовый radial-gradient React скрываем */
+[aria-label="Каталог готовых позиций"] article > div:first-child > div.pointer-events-none.absolute.inset-0 {
+  display: none !important;
+}
+
+/* Фото из каталога (imageUrl): заполняют область, без глобальных правил */
+[aria-label="Каталог готовых позиций"] article > div:first-child img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+}
+
+/* Тёмные «тени на полу» в SVG-иллюстрациях — мягкие на светлом фоне.
+   Только внутри карточек и окна товара, конструктор не затрагивается. */
+[aria-label="Каталог готовых позиций"] article svg ellipse[fill^="rgba(0,0,0,0.6"],
+[role="dialog"] svg ellipse[fill^="rgba(0,0,0,0.6"] {
+  fill: rgba(17, 17, 17, 0.13);
+}
+
+/* Бейдж «Готов сегодня» и т. п. */
+[aria-label="Каталог готовых позиций"] article > div:first-child > span.absolute[class~="top-2"] {
+  background-color: var(--sw-lime) !important;
+  color: var(--sw-ink) !important;
+  box-shadow: 0 1px 0 rgba(17, 17, 17, 0.06);
+}
+
+[aria-label="Каталог готовых позиций"] article h3 {
+  color: var(--sw-ink) !important;
+  font-weight: 800;
+}
+
+/* Кнопка «+» и степпер количества */
+[aria-label="Каталог готовых позиций"] article button[aria-label^="Добавить"] {
+  width: 38px;
+  height: 38px;
+  background-color: var(--sw-lime) !important;
+  color: var(--sw-ink) !important;
+  box-shadow: var(--sw-shadow-lime) !important;
+  transition: transform var(--sw-dur) var(--sw-spring), background-color var(--sw-dur-fast) var(--sw-ease);
+}
+
+[aria-label="Каталог готовых позиций"] article button[aria-label^="Добавить"]:active {
+  transform: scale(0.86);
+}
+
+[aria-label="Каталог готовых позиций"] article button[aria-label^="Уменьшить количество"],
+[aria-label="Каталог готовых позиций"] article button[aria-label^="Увеличить количество"] {
+  transition: transform var(--sw-dur) var(--sw-spring);
+}
+
+[aria-label="Каталог готовых позиций"] article button[aria-label^="Уменьшить количество"]:active,
+[aria-label="Каталог готовых позиций"] article button[aria-label^="Увеличить количество"]:active {
+  transform: scale(0.86);
+}
+
+/* Пустое состояние (поиск без результатов, пустая категория) */
+.sw-empty,
+.sw-search-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 34px 20px;
+  text-align: center;
+  background: var(--sw-surface);
+  border: 1px dashed var(--sw-line-strong);
+  border-radius: var(--sw-r-xl);
+  animation: sw-pop var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+.sw-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--sw-lime-soft);
+  color: var(--sw-ink);
+}
+
+.sw-empty__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.sw-empty__title {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--sw-ink);
+}
+
+.sw-empty__text {
+  margin: 0 0 8px;
+  max-width: 260px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--sw-muted);
+}
+
+
+/* ---------------------------------------------------------------------
+   9. Диалоги, оверлеи, шторки, карточка товара
+   --------------------------------------------------------------------- */
+[role="dialog"]:not(dialog) {
+  background-color: var(--sw-surface) !important;
+  color: var(--sw-ink);
+  box-shadow: var(--sw-shadow-pop);
+}
+
+.sw-product-detail {
+  background: var(--sw-surface);
+  color: var(--sw-ink);
+  border-radius: var(--sw-r-xl) var(--sw-r-xl) 0 0;
+  box-shadow: var(--sw-shadow-pop);
+  animation: sw-sheet-in var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+.sw-product-detail__media {
+  border-radius: var(--sw-r-lg);
+  background: var(--sw-pistachio);
+  overflow: hidden;
+}
+
+.sw-product-detail__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.sw-product-detail__meta {
+  color: var(--sw-muted);
+  font-size: 13px;
+}
+
+/* Универсальная шторка */
+.sw-sheet__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(17, 17, 17, 0.38);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: sw-fade var(--sw-dur) var(--sw-ease);
+}
+
+.sw-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 61;
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(var(--sw-viewport) - var(--sw-safe-top) - 24px);
+  overflow-y: auto;
+  padding: 12px 20px calc(20px + var(--sw-safe-bottom));
+  background: var(--sw-surface);
+  color: var(--sw-ink);
+  border-radius: var(--sw-r-xl) var(--sw-r-xl) 0 0;
+  box-shadow: var(--sw-shadow-pop);
+  transform: translateX(-50%);
+  animation: sw-sheet-in-centered var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+.sw-sheet__handle {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 14px;
+  border-radius: var(--sw-r-pill);
+  background: var(--sw-surface-3);
+}
+
+/* <dialog> демо-оплаты. Inline-стили React (backgroundColor, boxShadow)
+   перекрываются !important. */
+body dialog[open] {
+  background: var(--sw-surface) !important;
+  background-color: var(--sw-surface) !important;
+  color: var(--sw-ink) !important;
+  border: 1px solid var(--sw-line) !important;
+  border-radius: var(--sw-r-xl) !important;
+  box-shadow: 0 0 0 100vmax rgba(17, 17, 17, 0.4), var(--sw-shadow-pop) !important;
+  margin: auto;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(var(--sw-viewport) - 32px);
+  overflow-y: auto;
+}
+
+body dialog::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+body dialog[open] h2,
+body dialog[open] h3 {
+  color: var(--sw-ink) !important;
+}
+
+body dialog[open] p {
+  color: var(--sw-muted);
+}
+
+
+/* ---------------------------------------------------------------------
+   10. Плавающая нижняя навигация
+   --------------------------------------------------------------------- */
+[class*="pb-[max(12px"] {
+  padding-bottom: max(12px, var(--sw-safe-bottom)) !important;
+}
+
+nav[aria-label="Основная навигация"] {
+  border-radius: 30px !important;
+  padding: 6px !important;
+  gap: 4px !important;
+  animation: sw-nav-in var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+nav[aria-label="Основная навигация"] > button {
+  min-height: 46px;
+  border-radius: 24px !important;
+  background-color: transparent !important;
+  color: var(--sw-muted) !important;
+  box-shadow: none !important;
+  transition: transform var(--sw-dur) var(--sw-spring), background-color var(--sw-dur-fast) var(--sw-ease),
+    color var(--sw-dur-fast) var(--sw-ease);
+}
+
+nav[aria-label="Основная навигация"] > button:hover {
+  color: var(--sw-ink) !important;
+}
+
+nav[aria-label="Основная навигация"] > button[aria-current="page"] {
+  background-color: var(--sw-lime) !important;
+  color: var(--sw-ink) !important;
+  box-shadow: var(--sw-shadow-lime) !important;
+}
+
+/* Вторая кнопка «Собрать» — чёрная */
+nav[aria-label="Основная навигация"] > button:nth-child(2) {
+  background-color: var(--sw-ink) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(17, 17, 17, 0.24) !important;
+}
+
+nav[aria-label="Основная навигация"] > button:nth-child(2):hover {
+  color: #ffffff !important;
+}
+
+nav[aria-label="Основная навигация"] > button:nth-child(2)[aria-current="page"] {
+  box-shadow: 0 0 0 3px var(--sw-lime), 0 6px 16px rgba(17, 17, 17, 0.24) !important;
+}
+
+nav[aria-label="Основная навигация"] > button:active {
+  transform: scale(0.94);
+}
+
+nav[aria-label="Основная навигация"] > button span[class*="absolute"],
+nav[aria-label="Основная навигация"] > button .animate-badge-spring {
+  box-shadow: 0 0 0 2px var(--sw-surface);
+}
+
+
+/* ---------------------------------------------------------------------
+   11. Конструктор
+   --------------------------------------------------------------------- */
+
+/* 11.1 Компактное sticky-превью (класс ставит интеграция;
+   на случай отсутствия JS превью остаётся обычным блоком) */
+.sw-react-builder-preview {
+  position: sticky;
+  top: calc(var(--sw-safe-top) + 8px);
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-inline: 16px;
+  padding: 10px 12px 12px;
+  background: rgba(255, 255, 255, 0.9) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid var(--sw-line);
+  border-radius: var(--sw-r-xl) !important;
+  box-shadow: var(--sw-shadow-card) !important;
+  transition: padding var(--sw-dur) var(--sw-ease);
+}
+
+.sw-react-builder-preview svg:not(.lucide) {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--sw-preview-h);
+  margin-inline: auto;
+  transition: max-height var(--sw-dur) var(--sw-ease);
+}
+
+/* Переключатель «Снаружи / В разрезе» */
+.sw-segmented,
+.sw-react-builder-preview [role="tablist"] {
+  display: inline-flex;
+  align-self: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--sw-surface-2);
+  border-radius: var(--sw-r-pill);
+}
+
+.sw-react-builder-preview button[aria-pressed],
+.sw-react-builder-preview [role="tab"],
+.sw-segmented button {
+  min-height: 32px;
+  padding: 0 14px !important;
+  border-radius: var(--sw-r-pill) !important;
+  background-color: transparent !important;
+  color: var(--sw-muted) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color var(--sw-dur-fast) var(--sw-ease), color var(--sw-dur-fast) var(--sw-ease),
+    transform var(--sw-dur) var(--sw-spring);
+}
+
+.sw-react-builder-preview button[aria-pressed="true"],
+.sw-react-builder-preview [role="tab"][aria-selected="true"],
+.sw-segmented button[aria-pressed="true"],
+.sw-segmented button[aria-selected="true"] {
+  background-color: var(--sw-ink) !important;
+  color: #ffffff !important;
+}
+
+/* 11.2 Секции опций */
+.sw-option,
+.sw-react-option,
+[aria-label="Размер и ярусы"] button,
+[aria-label="Начинка"] button,
+html[data-sw-screen="builder"] button[aria-pressed]:not([aria-label^="Цвет"]) {
+  background-color: var(--sw-surface) !important;
+  color: var(--sw-ink) !important;
+  border: 1px solid var(--sw-line) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--sw-shadow-xs) !important;
+  transition: transform var(--sw-dur) var(--sw-spring), border-color var(--sw-dur-fast) var(--sw-ease),
+    background-color var(--sw-dur-fast) var(--sw-ease), box-shadow var(--sw-dur) var(--sw-ease);
+}
+
+.sw-option:active,
+.sw-react-option:active,
+[aria-label="Размер и ярусы"] button:active,
+[aria-label="Начинка"] button:active {
+  transform: scale(0.97);
+}
+
+.sw-option[aria-pressed="true"],
+.sw-react-option[aria-pressed="true"],
+[aria-label="Размер и ярусы"] button[aria-pressed="true"],
+[aria-label="Начинка"] button[aria-pressed="true"],
+html[data-sw-screen="builder"] button[aria-pressed="true"]:not([aria-label^="Цвет"]) {
+  background-color: var(--sw-lime-soft) !important;
+  border-color: var(--sw-ink) !important;
+  box-shadow: 0 0 0 3px var(--sw-lime-soft) !important;
+}
+
+.sw-react-option-grid {
+  gap: 10px;
+}
+
+/* Цвет покрытия: цвет кружка задаётся inline-стилем React, поэтому
+   background здесь НЕ трогаем, только кольцо выбора. */
+[aria-label="Цвет покрытия"] button {
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 1px var(--sw-line-strong), var(--sw-shadow-xs);
+  transition: transform var(--sw-dur) var(--sw-spring), box-shadow var(--sw-dur) var(--sw-ease);
+}
+
+[aria-label="Цвет покрытия"] button:active {
+  transform: scale(0.9);
+}
+
+[aria-label="Цвет покрытия"] button[aria-pressed="true"],
+[aria-label="Цвет покрытия"] button[aria-checked="true"] {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px var(--sw-ink);
+  transform: scale(1.04);
+}
+
+/* 11.3 Компактная нижняя панель: «Стоимость», вес, цена, кнопки.
+   Корень: div.cyber-glass-nav внутри fixed bottom-[calc(76px+…)]. */
+[class*="bottom-[calc(76px"] {
+  bottom: calc(76px + var(--sw-safe-bottom)) !important;
+}
+
+[class*="bottom-[calc(76px"] > .cyber-glass-nav,
+.sw-react-builder-panel {
+  padding: 10px 12px !important;
+  border-radius: 28px !important;
+  box-shadow: var(--sw-shadow-nav) !important;
+  animation: sw-panel-in var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+[class*="bottom-[calc(76px"] > .cyber-glass-nav button {
+  min-height: 46px;
+  transition: transform var(--sw-dur) var(--sw-spring), background-color var(--sw-dur-fast) var(--sw-ease);
+}
+
+[class*="bottom-[calc(76px"] > .cyber-glass-nav button:active {
+  transform: scale(0.97);
+}
+
+button.sw-react-builder-primary {
+  height: 50px;
+  border-radius: var(--sw-r-pill) !important;
+  background-color: var(--sw-ink) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.26) !important;
+}
+
+button.sw-react-builder-primary:hover {
+  background-color: var(--sw-ink-soft) !important;
+  color: #ffffff !important;
+}
+
+button.sw-react-builder-secondary {
+  min-height: 40px !important;
+  border-radius: var(--sw-r-pill) !important;
+  background-color: transparent !important;
+  color: var(--sw-ink) !important;
+  border: 1px solid var(--sw-line-strong) !important;
+  box-shadow: none !important;
+  font-weight: 700;
+}
+
+
+/* ---------------------------------------------------------------------
+   12. Корзина
+   --------------------------------------------------------------------- */
+.sw-react-cart {
+  --sw-cart-gap: 12px;
+}
+
+.sw-react-cart [class*="shadow-cyber-card"] {
+  box-shadow: var(--sw-shadow-card) !important;
+}
+
+.sw-react-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--sw-surface-2) !important;
+  border-radius: var(--sw-r-pill) !important;
+  border: 0 !important;
+}
+
+.sw-react-counter > span {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--sw-ink) !important;
+}
+
+button.sw-react-quantity-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background-color: var(--sw-surface) !important;
+  color: var(--sw-ink) !important;
+  box-shadow: var(--sw-shadow-xs) !important;
+  transition: transform var(--sw-dur) var(--sw-spring);
+}
+
+button.sw-react-quantity-button:active {
+  transform: scale(0.86);
+}
+
+button.sw-react-quantity-button:disabled {
+  opacity: 0.4;
+  box-shadow: none !important;
+}
+
+
+/* ---------------------------------------------------------------------
+   13. Оформление заказа
+   --------------------------------------------------------------------- */
+.sw-react-checkout {
+  position: relative;
+}
+
+.sw-react-checkout input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]) {
+  min-height: 52px;
+  padding-inline: 16px;
+  border-radius: var(--sw-r-md) !important;
+}
+
+.sw-react-checkout textarea {
+  min-height: 96px;
+  padding: 14px 16px;
+  border-radius: var(--sw-r-md) !important;
+}
+
+.sw-react-checkout input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+
+/* Переключатель «Самовывоз / Доставка» */
+.sw-react-delivery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--sw-surface-2) !important;
+  border-radius: var(--sw-r-pill) !important;
+}
+
+.sw-react-delivery > button {
+  min-height: 44px;
+  border: 0 !important;
+  border-radius: var(--sw-r-pill) !important;
+  background-color: transparent !important;
+  color: var(--sw-muted) !important;
+  box-shadow: none !important;
+  font-weight: 700;
+  transition: background-color var(--sw-dur-fast) var(--sw-ease), color var(--sw-dur-fast) var(--sw-ease),
+    transform var(--sw-dur) var(--sw-spring);
+}
+
+.sw-react-delivery > button[aria-pressed="true"],
+.sw-react-delivery > button[aria-checked="true"] {
+  background-color: var(--sw-surface) !important;
+  color: var(--sw-ink) !important;
+  box-shadow: var(--sw-shadow-card) !important;
+}
+
+.sw-react-delivery > button:active {
+  transform: scale(0.97);
+}
+
+/* Фото-референс */
+.sw-react-reference-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  background-color: var(--sw-surface-2) !important;
+  color: var(--sw-ink) !important;
+  border: 1.5px dashed var(--sw-line-strong) !important;
+  border-radius: var(--sw-r-lg) !important;
+  box-shadow: none !important;
+  font-weight: 700;
+  transition: transform var(--sw-dur) var(--sw-spring), border-color var(--sw-dur-fast) var(--sw-ease);
+}
+
+.sw-react-reference-button:active {
+  transform: scale(0.98);
+}
+
+/* Штатная submit-кнопка React остаётся запасной, когда смонтирован Swipe:
+   скрыта визуально, но доступна с клавиатуры и для form.requestSubmit(). */
+.sw-native-submit-fallback {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0 !important;
+  opacity: 0;
+}
+
+.sw-native-submit-fallback:focus-visible {
+  position: static !important;
+  width: 100% !important;
+  height: 48px !important;
+  margin: 8px 0 0 !important;
+  overflow: visible !important;
+  clip: auto !important;
+  clip-path: none;
+  opacity: 1;
+}
+
+
+/* ---------------------------------------------------------------------
+   14. Swipe-to-Confirm
+   Разметка (PatisserieSwipe.create):
+     .sw-confirm[data-state="idle|dragging|pending|success|uncertain|disabled"]
+       .sw-confirm__track
+         .sw-confirm__fill
+         .sw-confirm__label
+         button.sw-confirm__handle[role="slider"]
+       .sw-confirm__message[data-tone="error|info"]
+       .sw-confirm__hint
+       button.sw-confirm__fallback
+   --sw-progress (0..1) выставляется скриптом.
+   --------------------------------------------------------------------- */
+.sw-confirm {
+  --sw-progress: 0;
+  --sw-handle: 56px;
+  position: relative;
+  margin: 16px 0 8px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.sw-confirm__track {
+  position: relative;
+  height: 64px;
+  overflow: hidden;
+  background: var(--sw-ink);
+  border-radius: var(--sw-r-pill);
+  box-shadow: 0 10px 26px rgba(17, 17, 17, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  isolation: isolate;
+}
+
+.sw-confirm__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: calc(8px + var(--sw-handle) + (100% - var(--sw-handle) - 16px) * var(--sw-progress));
+  background: linear-gradient(90deg, #a6dc57, var(--sw-lime));
+  border-radius: var(--sw-r-pill);
+}
+
+.sw-confirm__label {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: calc(var(--sw-handle) + 8px);
+  padding-right: 20px;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-align: center;
+  pointer-events: none;
+  opacity: calc(1 - var(--sw-progress) * 1.5);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0%, #ffffff 45%, rgba(255, 255, 255, 0.55) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: sw-label-shimmer 2.6s linear infinite;
+}
+
+.sw-confirm__handle {
+  position: absolute;
+  top: 4px;
+  left: calc(4px + (100% - var(--sw-handle) - 8px) * var(--sw-progress));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sw-handle);
+  height: calc(100% - 8px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sw-lime);
+  color: var(--sw-ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  cursor: grab;
+  touch-action: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: left var(--sw-dur-slow) var(--sw-spring), transform var(--sw-dur) var(--sw-spring);
+}
+
+.sw-confirm__handle svg {
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+.sw-confirm[data-state="dragging"] .sw-confirm__handle {
+  cursor: grabbing;
+  transition: none;
+  transform: scale(1.04);
+}
+
+.sw-confirm[data-state="dragging"] .sw-confirm__fill {
+  transition: none;
+}
+
+.sw-confirm[data-state="idle"] .sw-confirm__fill {
+  transition: width var(--sw-dur-slow) var(--sw-spring);
+}
+
+.sw-confirm[data-state="idle"] .sw-confirm__handle {
+  animation: sw-nudge 3.2s var(--sw-ease) 1.2s infinite;
+}
+
+/* Отправка */
+.sw-confirm[data-state="pending"] {
+  --sw-progress: 1;
+}
+
+.sw-confirm[data-state="pending"] .sw-confirm__handle {
+  cursor: progress;
+}
+
+.sw-confirm[data-state="pending"] .sw-confirm__handle svg {
+  display: none;
+}
+
+.sw-confirm[data-state="pending"] .sw-confirm__handle::after {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(17, 17, 17, 0.18);
+  border-top-color: var(--sw-ink);
+  border-radius: 50%;
+  animation: sw-spin 0.7s linear infinite;
+}
+
+.sw-confirm[data-state="pending"] .sw-confirm__label {
+  opacity: 1;
+  color: var(--sw-ink);
+  background: none;
+  -webkit-text-fill-color: var(--sw-ink);
+  animation: none;
+  padding-left: 20px;
+}
+
+/* Успех */
+.sw-confirm[data-state="success"] {
+  --sw-progress: 1;
+}
+
+.sw-confirm[data-state="success"] .sw-confirm__track {
+  background: var(--sw-lime);
+  box-shadow: var(--sw-shadow-lime);
+}
+
+.sw-confirm[data-state="success"] .sw-confirm__label {
+  opacity: 1;
+  color: var(--sw-ink);
+  background: none;
+  -webkit-text-fill-color: var(--sw-ink);
+  animation: none;
+  padding-left: 20px;
+}
+
+.sw-confirm[data-state="success"] .sw-confirm__handle {
+  background: var(--sw-ink);
+  color: var(--sw-lime);
+  animation: sw-pop var(--sw-dur-slow) var(--sw-spring);
+}
+
+/* Неопределённый исход: ответ не получен, повторно не отправляем */
+.sw-confirm[data-state="uncertain"] {
+  --sw-progress: 0;
+}
+
+.sw-confirm[data-state="uncertain"] .sw-confirm__track {
+  background: var(--sw-warn);
+}
+
+.sw-confirm[data-state="uncertain"] .sw-confirm__fill {
+  width: 0;
+}
+
+.sw-confirm[data-state="uncertain"] .sw-confirm__handle {
+  background: var(--sw-warn-soft);
+}
+
+.sw-confirm[data-state="disabled"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.sw-confirm__message {
+  min-height: 18px;
+  margin: 10px 8px 0;
+  color: var(--sw-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.sw-confirm__message[data-tone="error"] {
+  color: var(--sw-danger);
+  animation: sw-shake 0.4s var(--sw-ease);
+}
+
+.sw-confirm__message[data-tone="warn"] {
+  color: var(--sw-warn);
+}
+
+.sw-confirm__hint {
+  margin: 6px 8px 0;
+  color: var(--sw-faint);
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.sw-confirm__fallback {
+  display: block;
+  min-height: 44px;
+  margin: 4px auto 0;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--sw-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sw-confirm__fallback:active {
+  color: var(--sw-ink);
+}
+
+.sw-confirm__fallback:disabled {
+  opacity: 0.45;
+}
+
+
+/* ---------------------------------------------------------------------
+   15. Статус заказа и таймлайн (вариант А)
+   Разметка (PatisserieStatus.create):
+     .sw-order-status[data-state="paid|pending|demo"]
+       .sw-status-chip[data-tone="paid|pending|demo"]
+       h3.sw-order-status__title
+       p.sw-order-status__text
+       ol.sw-timeline
+         li.sw-timeline__item[data-state="done|current|upcoming"]
+           span.sw-timeline__dot
+           div.sw-timeline__body
+             span.sw-timeline__label
+             span.sw-timeline__hint
+       a.sw-order-status__manager
+   Для демо таймлайн не показывается.
+   --------------------------------------------------------------------- */
+.sw-order-status {
+  margin: 18px 0;
+  padding: 18px 16px;
+  background: var(--sw-surface-2);
+  border: 1px solid var(--sw-line);
+  border-radius: var(--sw-r-xl);
+  animation: sw-pop var(--sw-dur-slow) var(--sw-spring) backwards;
+}
+
+.sw-order-status[data-state="demo"] .sw-timeline {
+  display: none;
+}
+
+.sw-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: var(--sw-r-pill);
+  background: var(--sw-lime);
+  color: var(--sw-ink);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sw-status-chip::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sw-status-chip[data-tone="pending"] {
+  background: var(--sw-warn-soft);
+  color: var(--sw-warn);
+}
+
+.sw-status-chip[data-tone="pending"]::before {
+  animation: sw-breathe 1s ease-in-out infinite alternate;
+}
+
+.sw-status-chip[data-tone="demo"] {
+  background: var(--sw-lavender);
+  color: var(--sw-ink-soft);
+}
+
+.sw-order-status__title {
+  margin: 12px 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--sw-ink);
+}
+
+.sw-order-status__text {
+  margin: 0;
+  color: var(--sw-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sw-timeline {
+  position: relative;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sw-timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+  padding-bottom: 20px;
+}
+
+.sw-timeline__item:last-child {
+  padding-bottom: 0;
+}
+
+.sw-timeline__item::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  bottom: 0;
+  width: 2px;
+  background: var(--sw-line-strong);
+  border-radius: 2px;
+}
+
+.sw-timeline__item:last-child::before {
+  display: none;
+}
+
+.sw-timeline__item[data-state="done"]::before {
+  background: var(--sw-ink);
+}
+
+.sw-timeline__dot {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sw-surface);
+  border: 2px solid var(--sw-line-strong);
+  color: transparent;
+}
+
+.sw-timeline__dot svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sw-timeline__item[data-state="done"] .sw-timeline__dot {
+  background: var(--sw-ink);
+  border-color: var(--sw-ink);
+  color: var(--sw-lime);
+}
+
+.sw-timeline__item[data-state="current"] .sw-timeline__dot {
+  background: var(--sw-lime);
+  border-color: var(--sw-ink);
+  animation: sw-pulse-ring 1.8s ease-out infinite;
+}
+
+.sw-timeline__item[data-state="current"] .sw-timeline__dot::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sw-ink);
+}
+
+.sw-timeline__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.sw-timeline__label {
+  color: var(--sw-faint);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sw-timeline__item[data-state="done"] .sw-timeline__label,
+.sw-timeline__item[data-state="current"] .sw-timeline__label {
+  color: var(--sw-ink);
+}
+
+.sw-timeline__item[data-state="current"] .sw-timeline__label {
+  font-weight: 800;
+}
+
+.sw-timeline__hint {
+  color: var(--sw-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.sw-order-status__manager {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border-radius: var(--sw-r-pill);
+  background: var(--sw-ink);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform var(--sw-dur) var(--sw-spring);
+}
+
+.sw-order-status__manager:active {
+  transform: scale(0.96);
+}
+
+
+/* ---------------------------------------------------------------------
+   16. Кнопки .sw-button
+   --------------------------------------------------------------------- */
+.sw-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--sw-r-pill);
+  background: var(--sw-ink);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform var(--sw-dur) var(--sw-spring), box-shadow var(--sw-dur) var(--sw-ease),
+    background-color var(--sw-dur-fast) var(--sw-ease);
+}
+
+.sw-button:active {
+  transform: scale(0.96);
+}
+
+.sw-button--lime {
+  background: var(--sw-lime);
+  color: var(--sw-ink);
+  box-shadow: var(--sw-shadow-lime);
+}
+
+.sw-button--ghost {
+  background: transparent;
+  color: var(--sw-ink);
+  box-shadow: inset 0 0 0 1.5px var(--sw-line-strong);
+}
+
+.sw-button--danger {
+  background: var(--sw-danger);
+  color: #ffffff;
+}
+
+.sw-button--block {
+  display: flex;
+  width: 100%;
+}
+
+.sw-button:disabled,
+.sw-button[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+
+/* ---------------------------------------------------------------------
+   17. Анимации
+   Анимации цены, .animate-badge-spring, .animate-modal-pop,
+   .animate-check-pop и .btn-shimmer уже есть в React: не дублируем.
+   Для карточек и панелей используется fill-mode: backwards,
+   чтобы не фиксировать transform и не ломать active:scale-*.
+   --------------------------------------------------------------------- */
+@keyframes sw-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sw-search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sw-nav-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sw-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sw-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sw-sheet-in-centered {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 40px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes sw-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sw-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sw-breathe {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sw-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes sw-nudge {
+  0%, 70%, 100% { transform: translateX(0); }
+  80% { transform: translateX(8px); }
+  90% { transform: translateX(0); }
+}
+
+@keyframes sw-label-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+@keyframes sw-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(150, 205, 60, 0.6); }
+  100% { box-shadow: 0 0 0 12px rgba(150, 205, 60, 0); }
+}
+
+
+/* ---------------------------------------------------------------------
+   18. Доступность и утилиты
+   --------------------------------------------------------------------- */
+:focus-visible {
+  outline: 2px solid var(--sw-ink);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--sw-ink);
+  outline-offset: 2px;
+}
+
+.sw-confirm__handle:focus-visible {
+  outline-color: var(--sw-lime);
+  outline-offset: 3px;
+}
+
+.sw-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0 !important;
+}
+
+.sw-screen {
+  animation: sw-fade var(--sw-dur) var(--sw-ease) backwards;
+}
+
+.sw-builder {
+  position: relative;
+}
+
+
+/* ---------------------------------------------------------------------
+   19. Состояние клавиатуры и Telegram
+   html[data-sw-keyboard="true"] ставит shop.viewport, когда
+   высота viewport заметно уменьшилась (открыта экранная клавиатура).
+   --------------------------------------------------------------------- */
+html[data-sw-keyboard="true"] {
+  --sw-preview-h: 96px;
+}
+
+html[data-sw-keyboard="true"] [class*="pb-[max(12px"] {
+  display: none !important;
+}
+
+html[data-sw-keyboard="true"] [class*="bottom-[calc(76px"] {
+  bottom: 8px !important;
+}
+
+html[data-sw-keyboard="true"] .sw-react-builder-preview {
+  padding: 6px 10px 8px;
+}
+
+html[data-sw-keyboard="true"] .sw-confirm {
+  margin-bottom: 4px;
+}
+
+html[data-sw-keyboard="true"] [class~="pb-[94px]"] {
+  padding-bottom: 24px !important;
+}
+
+
+/* ---------------------------------------------------------------------
+   20. Адаптивность ≤359
+   --------------------------------------------------------------------- */
+@media (max-width: 359px) {
+  header h1.noir-heading {
+    font-size: 24px;
+  }
+
+  .sw-search {
+    margin-inline: 12px;
+  }
+
+  .sw-search__field {
+    min-height: 46px;
+  }
+
+  [aria-label="Категории витрины"] > [role="tab"] {
+    min-height: 36px;
+    padding-inline: 13px !important;
+    font-size: 11.5px !important;
+  }
+
+  [aria-label="Каталог готовых позиций"] article > div:first-child {
+    height: 116px;
+  }
+
+  [aria-label="Каталог готовых позиций"] article h3 {
+    font-size: 12px !important;
+  }
+
+  [aria-label="Каталог готовых позиций"] article button[aria-label^="Добавить"] {
+    width: 34px;
+    height: 34px;
+  }
+
+  nav[aria-label="Основная навигация"] > button {
+    min-height: 44px;
+    padding-inline: 8px !important;
+    gap: 4px !important;
+    font-size: 10.5px !important;
+  }
+
+  .sw-react-builder-preview {
+    margin-inline: 12px;
+    padding: 8px 10px 10px;
+  }
+
+  [class*="bottom-[calc(76px"] > .cyber-glass-nav {
+    padding: 8px 10px !important;
+  }
+
+  button.sw-react-builder-primary {
+    height: 46px;
+    font-size: 13.5px;
+  }
+
+  .sw-confirm {
+    --sw-handle: 50px;
+  }
+
+  .sw-confirm__track {
+    height: 58px;
+  }
+
+  .sw-confirm__label {
+    font-size: 13px;
+  }
+
+  .sw-order-status {
+    padding: 16px 12px;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   21. Адаптивность ≥414 и ≥768
+   --------------------------------------------------------------------- */
+@media (min-width: 414px) {
+  header h1.noir-heading {
+    font-size: 30px;
+  }
+
+  [aria-label="Каталог готовых позиций"] article > div:first-child {
+    height: 144px;
+  }
+
+  [aria-label="Каталог готовых позиций"] .grid {
+    gap: 14px;
+  }
+
+  .sw-search__field {
+    min-height: 52px;
+  }
+}
+
+@media (min-width: 768px) {
+  html,
+  body {
+    background: #ecece8 !important;
+  }
+
+  body > div.mx-auto[class~="min-h-screen"] {
+    box-shadow: 0 0 0 1px var(--sw-line), var(--sw-shadow-lift);
+  }
+
+  [aria-label="Каталог готовых позиций"] article[role="button"] {
+    cursor: pointer;
+  }
+
+  [aria-label="Каталог готовых позиций"] article[role="button"]:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--sw-shadow-lift) !important;
+  }
+
+  .sw-confirm__handle {
+    cursor: grab;
+  }
+}
+
+@media (max-height: 560px) {
+  :root {
+    --sw-preview-h: 110px;
+  }
+
+  .sw-confirm__track {
+    height: 56px;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   22. Reduced motion
+   Срабатывает по системной настройке и по html[data-sw-motion="reduced"],
+   который выставляет shop.motion.
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sw-confirm__label {
+    animation: none !important;
+    background: none;
+    -webkit-text-fill-color: #ffffff;
+  }
+}
+
+html[data-sw-motion="reduced"] *,
+html[data-sw-motion="reduced"] *::before,
+html[data-sw-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-sw-motion="reduced"] .sw-confirm__label {
+  animation: none !important;
+  background: none;
+  -webkit-text-fill-color: #ffffff;
+}
